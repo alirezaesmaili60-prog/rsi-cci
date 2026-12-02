@@ -10,6 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
+from rsi_cci.appearance import current_style, render_appearance
 from rsi_cci.data import DataError, HistoryCache, parse_history, prepare_prices, tehran_today
 from rsi_cci.demo import demo_history, demo_two_hour
 from rsi_cci.market_ui import render_market
@@ -51,10 +52,13 @@ def chart(result: pd.DataFrame, days: int, cci_period: int) -> go.Figure:
                              line={"color": "#087f75"}), row=3, col=1)
     for threshold in (-100, 0, 100):
         fig.add_hline(y=threshold, line_dash="dot", line_color="#a9afb9", row=3, col=1)
+    palette, font = current_style()
     fig.update_layout(height=670, margin={"l": 12, "r": 12, "t": 25, "b": 12},
                       paper_bgcolor="#ffffff", plot_bgcolor="#ffffff",
-                      font={"family": "Tahoma, Arial", "size": 12},
+                      font={"family": f"{font}, Tahoma, Arial", "size": 13, "color": "#193647"},
                       hovermode="x unified", legend={"orientation": "h", "y": 1.09})
+    fig.data[0].line.color = palette["navy"]
+    fig.data[-1].line.color = palette["accent"]
     fig.update_xaxes(showgrid=False)
     fig.update_yaxes(gridcolor="#edf0f5")
     return fig
@@ -94,7 +98,7 @@ def show_analysis(document: dict, config: StrategyConfig, adjusted: bool,
     columns[1].metric("RSI 14", f"{latest['rsi']:.2f}")
     columns[2].metric(f"CCI {config.cci_period}", f"{latest['cci']:.2f}")
     columns[3].metric("وضعیت فرضی راهبرد", "داخل معامله" if latest["holding"] else "خارج معامله")
-    st.plotly_chart(chart(result, days, config.cci_period), width="stretch")
+    st.plotly_chart(chart(result, days, config.cci_period), width="stretch", theme=None)
     st.caption("محاسبات روی سابقه انتخابی انجام می‌شود؛ بازه نمودار فقط نمایش را عوض می‌کند. قیمت‌ها ریال و ساعت‌ها به وقت تهران‌اند.")
     st.write("وضعیت معامله حاصل بازپخش سیگنال‌ها از ابتدای سابقه است؛ وضعیت واقعی سبد شما محسوب نمی‌شود.")
     events = result.loc[result["action"].ne(""), ["date", "close", "rsi", "cci", "action", "reason"]].copy()
@@ -129,18 +133,7 @@ def show_analysis(document: dict, config: StrategyConfig, adjusted: bool,
 
 def main():
     st.set_page_config(page_title="دیده‌بان RSI / CCI", page_icon="📈", layout="wide")
-    st.markdown("""<style>
-        .stApp { font-family: Tahoma, Arial, sans-serif; }
-        [data-testid="stMain"], [data-testid="stSidebar"] { direction: rtl; text-align: right; }
-        [data-testid="stMetric"] { background: white; border: 1px solid #e0e7ee;
-            padding: 18px; border-radius: 12px; }
-        [data-testid="stMetricValue"] { font-size: 1.7rem; }
-        [data-testid="stMetricValue"] > div { direction: ltr; text-align: right; white-space: normal; }
-        h1, h2, h3 { font-family: Tahoma, Arial, sans-serif !important; }
-        [data-testid="stCode"], .js-plotly-plot { direction: ltr; }
-        </style>""", unsafe_allow_html=True)
-    st.title("دیده‌بان RSI / CCI")
-    st.write("دریافت محلی داده بورس تهران و بررسی راهبرد در روزانه، هفتگی و ۲ساعته")
+    render_appearance()
     with st.sidebar:
         st.header("تنظیمات راهبرد")
         timeframe = st.selectbox("تایم‌فریم نمودار تک‌سهم", list(TIMEFRAMES), format_func=TIMEFRAMES.get)
