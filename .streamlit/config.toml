@@ -8,6 +8,7 @@ showEmailPrompt = false
 gatherUsageStats = false
 
 [theme]
+font = "AppPersian, sans-serif"
 base = "light"
 primaryColor = "#087f75"
 backgroundColor = "#f5f7fb"

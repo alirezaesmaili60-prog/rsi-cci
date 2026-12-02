@@ -10,7 +10,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from rsi_cci.appearance import current_style, render_appearance
+from rsi_cci.appearance import current_style, render_appearance, styled_dataframe
 from rsi_cci.data import DataError, HistoryCache, parse_history, prepare_prices, tehran_today
 from rsi_cci.demo import demo_history, demo_two_hour
 from rsi_cci.market_ui import render_market
@@ -108,7 +108,7 @@ def show_analysis(document: dict, config: StrategyConfig, adjusted: bool,
     else:
         events["action"] = events["action"].map(ACTION)
         events["reason"] = events["reason"].map(lambda x: REASONS.get(x, x))
-        st.dataframe(events.iloc[::-1].rename(columns=HEADERS), hide_index=True, width="stretch")
+        styled_dataframe(events.iloc[::-1].rename(columns=HEADERS), table_id="signals", hide_index=True, width="stretch")
     export = result.copy()
     export["source"] = "SYNTHETIC_DEMO" if is_demo else "TSETMC"
     export["instrument_code"] = document.get("code", "DEMO")
@@ -128,7 +128,7 @@ def show_analysis(document: dict, config: StrategyConfig, adjusted: bool,
     st.download_button("ذخیره جدول تحلیل برای Excel (CSV)", export.to_csv(index=False).encode("utf-8-sig"),
                        file_name=f"rsi_cci_{document.get('code', 'demo')}_{config.cci_period}_{timeframe}.csv", mime="text/csv", on_click="ignore")
     with st.expander("داده روزانه و اندیکاتورها"):
-        st.dataframe(result.tail(500).iloc[::-1].rename(columns=HEADERS), hide_index=True, width="stretch")
+        styled_dataframe(result.tail(500).iloc[::-1].rename(columns=HEADERS), table_id="history", hide_index=True, width="stretch")
 
 
 def main():

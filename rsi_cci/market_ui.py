@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from .appearance import styled_dataframe
 from .data import DataError, HistoryCache
 from .market import MarketScanner, ScanOptions, filter_results, report_frame
 from .timeframes import TIMEFRAMES, Session
@@ -166,11 +167,11 @@ def scan_progress(scanner: MarketScanner, polling: bool = False):
     else:
         display = matches[[c for c in columns if c in matches]].copy()
         display["timeframe"] = display["timeframe"].map(TIMEFRAMES)
-        st.dataframe(display.round({"rsi": 2, "cci": 2, "signal_rsi": 2, "signal_cci": 2}).rename(columns=HEADERS), width="stretch", hide_index=True)
+        styled_dataframe(display.round({"rsi": 2, "cci": 2, "signal_rsi": 2, "signal_cci": 2}).rename(columns=HEADERS), table_id="market_results", width="stretch", hide_index=True)
         with st.expander("مقادیر فعلی و جزئیات نمادهای انتخابی"):
             details = matches[[c for c in identifiers + current_columns + ["bar_minutes", "short_session_bar"] if c in matches]].copy()
             details["timeframe"] = details["timeframe"].map(TIMEFRAMES)
-            st.dataframe(details.round({"rsi": 2, "cci": 2}).rename(columns=HEADERS), width="stretch", hide_index=True)
+            styled_dataframe(details.round({"rsi": 2, "cci": 2}).rename(columns=HEADERS), table_id="market_details", width="stretch", hide_index=True)
     st.download_button("دانلود نتایج انتخابی بازار (CSV)", matches.to_csv(index=False).encode("utf-8-sig"),
                        "market_matches.csv", "text/csv", key="market_matches_download", on_click="ignore")
     st.download_button("دانلود گزارش کامل پوشش و خطاها (CSV)", frame.to_csv(index=False).encode("utf-8-sig"),
@@ -178,6 +179,6 @@ def scan_progress(scanner: MarketScanner, polling: bool = False):
     with st.expander("پوشش تمام نمادها و جزئیات خطاها"):
         coverage = frame[["symbol", "code", "timeframe", "cci_period", "status", "date", "source", "fetched_at", "error"]].copy()
         coverage["status"] = coverage["status"].map(STATUS_LABELS)
-        st.dataframe(coverage.rename(columns=HEADERS), width="stretch", hide_index=True)
+        styled_dataframe(coverage.rename(columns=HEADERS), table_id="coverage", width="stretch", hide_index=True)
     st.caption("اطلاعات خام هر نماد پس از دریافت روی دیسک ذخیره می‌شود؛ "
                "گزارش هر ۱۰ نماد و هنگام پایان ذخیره می‌شود. پس از توقف، دوباره حالت ادامه را اجرا کنید.")

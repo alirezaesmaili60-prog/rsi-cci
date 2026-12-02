@@ -13,34 +13,51 @@ PALETTES = {
     "آرام | سبز و زمردی": dict(accent="#087f75", navy="#17483f", bg="#f4f8f6", tint="#e7f3ed", hero="#e1efe8"),
 }
 
+FONTS = {
+    "وزیرمتن": ("Vazirmatn", "Vazirmatn-Regular.woff2"),
+    "شبنم": ("Shabnam", "Shabnam.woff2"),
+    "ساحل": ("Sahel", "Sahel.woff2"),
+    "صمیم": ("Samim", "Samim.woff2"),
+    "Tahoma": ("Tahoma", None),
+    "Arial": ("Arial", None),
+}
 
-@lru_cache(maxsize=1)
-def font_data():
-    return base64.b64encode((Path(__file__).resolve().parent.parent / "assets/fonts/Vazirmatn-Regular.woff2").read_bytes()).decode("ascii")
+
+@lru_cache(maxsize=None)
+def font_data(filename):
+    return base64.b64encode((Path(__file__).resolve().parent.parent / "assets/fonts" / filename).read_bytes()).decode("ascii")
 
 
 def current_style():
     palette = PALETTES.get(st.session_state.get("appearance_palette"), next(iter(PALETTES.values())))
-    font = "Vazirmatn" if st.session_state.get("appearance_font", "وزیرمتن") == "وزیرمتن" else "Tahoma"
+    font = FONTS.get(st.session_state.get("appearance_font", "وزیرمتن"), FONTS["وزیرمتن"])[0]
     return palette, font
+
+
+def styled_dataframe(data, *, table_id, **kwargs):
+    """Remount canvas tables on a font change so their text is redrawn."""
+    _, font = current_style()
+    with st.container(key=f"font_table_{table_id}_{font}"):
+        return st.dataframe(data, key=f"{table_id}_{font}", **kwargs)
 
 
 def render_appearance():
     with st.sidebar:
         st.markdown("### ظاهر برنامه")
         st.selectbox("پوسته و رنگ‌بندی", list(PALETTES), key="appearance_palette")
-        st.selectbox("فونت فارسی", ["وزیرمتن", "Tahoma"], key="appearance_font")
+        st.selectbox("فونت فارسی", list(FONTS), key="appearance_font")
         st.caption("انتخاب ظاهر در همین نشست حفظ می‌شود.")
         st.divider()
     p, font = current_style()
     css = """
-    @font-face {font-family:Vazirmatn;src:url(data:font/woff2;base64,FONTDATA) format('woff2');font-weight:400;font-display:swap;}
     :root {--desk-accent:ACCENT;--desk-navy:NAVY;--desk-bg:BG;--desk-tint:TINT;}
     .stApp {background:var(--desk-bg);color:#193647;}
     [data-testid="stAppViewContainer"] {direction:rtl;}
     [data-testid="stMain"], [data-testid="stSidebar"] {direction:rtl;text-align:right;}
-    .stApp, .stApp input, .stApp textarea, .stApp button, .stApp label,
-    .stApp h1, .stApp h2, .stApp h3, .stApp h4, [data-baseweb="popover"] {font-family:FONTNAME,Tahoma,Arial,sans-serif;}
+    .stApp, .stApp :is(div,p,label,input,textarea,button,h1,h2,h3,h4,h5,h6,small,b,strong,a,li,code,pre),
+    .stApp span:not([data-testid="stIconMaterial"]):not([class*="material-symbols"]),
+    [data-baseweb="popover"], [data-baseweb="popover"] :is(div,li,p,input),
+    [role="tooltip"], [role="menu"] :is(div,p,li) {font-family:AppPersian,FONTNAME,Tahoma,Arial,sans-serif !important;}
     .stApp h1, .stApp h2, .stApp h3, .stApp h4 {text-align:right;}
     [data-testid="stMainBlockContainer"] {max-width:1550px;padding-top:2rem;padding-bottom:3rem;}
     [data-testid="stSidebar"] {background:white;border-left:1px solid #e1e7ef;border-right:0;}
@@ -84,8 +101,18 @@ def render_appearance():
     """
     for old, value in {"FONTNAME":font, "ACCENT":p["accent"], "NAVY":p["navy"], "BG":p["bg"], "TINT":p["tint"], "HERO":p["hero"]}.items():
         css = css.replace(old, value)
-    css = css.replace("FONTDATA", font_data())
-    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+    # Streamlit's native theme uses the same alias for canvas tables and menus.
+    # The face is defined in each browser, so visitors can choose independently.
+    faces = []
+    for family, filename in FONTS.values():
+        if filename:
+            source = f"url(data:font/woff2;base64,{font_data(filename)}) format('woff2')"
+            faces.append(f"@font-face{{font-family:{family};src:{source};font-weight:400;font-display:swap;}}")
+            if family == font:
+                faces.append(f"@font-face{{font-family:AppPersian;src:{source};font-weight:400;font-display:swap;}}")
+        elif family == font:
+            faces.append(f"@font-face{{font-family:AppPersian;src:local('{family}');font-weight:400;font-display:swap;}}")
+    st.markdown(f"<style>{''.join(faces)}{css}</style>", unsafe_allow_html=True)
     st.markdown('''<div class="desk-top"><div class="desk-brand">دیده‌بان <b dir="ltr">RSI / CCI</b></div><small>بورس تهران · داده‌های TSETMC</small></div>
     <div class="desk-hero"><div class="desk-eyebrow">دید روشن‌تر به فرصت‌های بازار</div>
     <h1>بازار را یک‌جا ببینید.</h1><p>جمع‌آوری داده، بررسی شروط راهبرد و دنبال‌کردن سیگنال‌ها در یک فضای منظم.</p>
