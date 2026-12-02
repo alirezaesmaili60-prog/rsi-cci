@@ -92,12 +92,16 @@ python -m venv .venv
 source .venv/bin/activate
 # Windows PowerShell, alternative to activation:
 # .venv\Scripts\python.exe -m pip install -r requirements.txt
-# .venv\Scripts\python.exe -m streamlit run app.py
+# .venv\Scripts\python.exe -m streamlit run app.py --server.port 8503
 python -m pip install -r requirements.txt
-python -m streamlit run app.py
+python -m streamlit run app.py --server.port 8503
 ```
 
 برنامه فقط روی `127.0.0.1` گوش می‌دهد. گزارش استفاده Streamlit در تنظیمات خاموش است. سرویس خارجی لازم برای دریافت داده، `https://cdn.tsetmc.com` است؛ نصب پکیج‌ها نیز به PyPI نیاز دارد. بررسی گواهی HTTPS فعال می‌ماند.
+
+## انتشار در Streamlit Community Cloud
+
+مخزن `alirezaesmaili60-prog/rsi-cci`، شاخه `main` و فایل `app.py` را انتخاب کنید. در Advanced settings نسخه Python را روی **3.12** بگذارید. تنظیم پیش‌فرض پروژه برای بررسی سلامت میزبان از پورت **8501** استفاده می‌کند؛ راه‌انداز ویندوز و دستورهای اجرای دستی بالا همچنان از **8503** استفاده می‌کنند.
 
 ## قواعد دقیق راهبرد
 
